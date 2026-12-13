@@ -47,8 +47,8 @@ table is out of date.
 | Feature | IMP | TEST | DOC |
 |---|---|---|---|
 | 40 | Djoanddjo ([#252][c252]) | princessngoe90-code ([#216][c216]), joyceandoulo61-max ([#236][c236]) | 296Abosi ([#103][c103]), makanemajoie-ui ([#218][c218]) |
-| 41 | *no claim yet* | Egbemichel ([#254][c254]) | 296Abosi ([#123][c123]), forekeaun-rgb ([#221][c221]) |
-| 42 | Yemel-art ([#175][c175]), Darylgabin ([#177][c177]) | *no claim yet* | 296Abosi ([#127][c127]), owonaguy-byte ([#253][c253]) |
+| 41 | Egbemichel ([#300][c300]) | Egbemichel ([#254][c254]) | 296Abosi ([#123][c123]), forekeaun-rgb ([#221][c221]) |
+| 42 | Yemel-art ([#175][c175]), Darylgabin ([#177][c177]) | Egbemichel ([#301][c301]) | 296Abosi ([#127][c127]), owonaguy-byte ([#253][c253]) |
 
 [c103]: https://github.com/sas-bergson/Distributed-Waste-Management-System/discussions/103
 [c123]: https://github.com/sas-bergson/Distributed-Waste-Management-System/discussions/123
@@ -62,6 +62,8 @@ table is out of date.
 [c252]: https://github.com/sas-bergson/Distributed-Waste-Management-System/discussions/252
 [c253]: https://github.com/sas-bergson/Distributed-Waste-Management-System/discussions/253
 [c254]: https://github.com/sas-bergson/Distributed-Waste-Management-System/discussions/254
+[c300]: https://github.com/sas-bergson/Distributed-Waste-Management-System/discussions/300
+[c301]: https://github.com/sas-bergson/Distributed-Waste-Management-System/discussions/301
 
 ## Where pages go
 
