@@ -1,183 +1,195 @@
 import { test, expect } from '@playwright/test';
-import {
-  SELECTORS,
-  SEED_REQUESTS_DISTRICT_A,
-  type SpfStatusEvent,
-} from './contract';
+import { SELECTORS, SEED_QUEUE_TENANT_A, TENANT_A, makeEvent } from './contract';
+import { mockQueue, mockRealtime } from './mocks';
 
-test.describe('Feature 41 — Live WebSocket Status, Reconnect Reconciliation & A11y', () => {
-  test('propagates ASSIGNED -> IN_PROGRESS -> COLLECTED live without refresh and resets bucket', async ({
-    page,
-  }) => {
-    await page.route('**/api/v1/requests**', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ items: SEED_REQUESTS_DISTRICT_A }),
-      });
-    });
+const [REQ_101] = SEED_QUEUE_TENANT_A;
 
-    let sendWsEvent: ((event: SpfStatusEvent) => void) | undefined;
-    await page.routeWebSocket('**/ws**', (ws) => {
-      sendWsEvent = (event) => ws.send(JSON.stringify(event));
-    });
+test.describe('Feature 41: live status over the realtime channel (ADR-0003)', () => {
+  test('connects with a fresh ticket and subscribes without naming a tenant', async ({ page }) => {
+    await mockQueue(page, () => SEED_QUEUE_TENANT_A);
+    const rt = await mockRealtime(page);
 
     await page.goto('/');
-    await expect(page.locator(SELECTORS.queueRow('req-101'))).toBeVisible();
+    await expect.poll(() => rt.subscriptions().length).toBeGreaterThan(0);
 
-    // 1. Transition req-101 to IN_PROGRESS with ETA
-    sendWsEvent?.({
-      type: 'spf.request.updated',
-      payload: {
-        ...SEED_REQUESTS_DISTRICT_A[0],
-        status: 'IN_PROGRESS',
-        assignedProvider: 'HYSACAM-Unit-07',
-        etaMinutes: 9,
-        updatedAt: '2026-12-07T10:05:00Z',
-      },
-    });
+    // Ticket flow: the WebSocket URL carries the single-use ticket and nothing else.
+    expect(rt.tickets).toHaveLength(1);
+    const url = new URL(rt.connectionUrls[0]);
+    expect(url.searchParams.get('ticket')).toBe(rt.tickets[0]);
+    expect([...url.searchParams.keys()]).toEqual(['ticket']);
 
-    await expect(page.locator(SELECTORS.statusBadge('req-101'))).toContainText(
-      /IN_PROGRESS/i
-    );
-    await expect(page.locator(SELECTORS.etaIndicator('req-101'))).toContainText(
-      '9'
+    // The dashboard needs both topics: request states and the waste-location buckets.
+    expect(rt.subscriptions()[0].topics).toEqual(
+      expect.arrayContaining(['spf_requests', 'waste_reports'])
     );
 
-    // Polite ARIA live region must announce the status transition
-    await expect(page.locator(SELECTORS.liveRegion)).toContainText(
-      /IN_PROGRESS/i
-    );
-
-    // 2. Transition req-101 to COLLECTED -> resets amountBucket to EMPTY/clear
-    sendWsEvent?.({
-      type: 'spf.request.collected',
-      payload: {
-        ...SEED_REQUESTS_DISTRICT_A[0],
-        status: 'COLLECTED',
-        amountBucket: 'EMPTY',
-        updatedAt: '2026-12-07T10:20:00Z',
-      },
-    });
-
-    await expect(page.locator(SELECTORS.statusBadge('req-101'))).toContainText(
-      /COLLECTED/i
-    );
-    await expect(
-      page.locator(SELECTORS.mapMarker('loc-overflow-1'))
-    ).toHaveAttribute('data-amount-bucket', 'EMPTY');
+    // Tenant guard G1/G6 and #193: the tenant comes from the ticket, never from the client.
+    const sent = JSON.stringify(rt.clientMessages) + url.search;
+    expect(sent).not.toMatch(/tenant/i);
+    expect(sent).not.toContain(TENANT_A);
   });
 
-  test('reconciles missed transitions via REST after WebSocket reconnect', async ({
+  test('applies REQUESTED -> IN_PROGRESS -> COLLECTED live and resets the bucket', async ({
     page,
   }) => {
-    let requestFetchCount = 0;
-    await page.route('**/api/v1/requests**', async (route) => {
-      requestFetchCount += 1;
-      const items =
-        requestFetchCount === 1
-          ? SEED_REQUESTS_DISTRICT_A
-          : [
-              {
-                ...SEED_REQUESTS_DISTRICT_A[0],
-                status: 'COLLECTED',
-                amountBucket: 'EMPTY',
-                updatedAt: '2026-12-07T10:30:00Z',
-              },
-              ...SEED_REQUESTS_DISTRICT_A.slice(1),
-            ];
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ items }),
-      });
-    });
-
-    let connectionCount = 0;
-    await page.routeWebSocket('**/ws**', (ws) => {
-      connectionCount += 1;
-      if (connectionCount === 1) {
-        // Simulate abrupt drop after initial mount
-        setTimeout(() => ws.close({ code: 1011, reason: 'Simulated drop' }), 300);
-      }
-    });
+    await mockQueue(page, () => SEED_QUEUE_TENANT_A);
+    const rt = await mockRealtime(page);
 
     await page.goto('/');
-    await expect(page.locator(SELECTORS.statusBadge('req-101'))).toContainText(
-      /REQUESTED/i
+    await expect(page.locator(SELECTORS.queueRow(REQ_101.id))).toBeVisible();
+    await expect.poll(() => rt.subscriptions().length).toBeGreaterThan(0);
+
+    rt.send(
+      makeEvent({
+        topic: 'spf_requests',
+        event_type: 'spf_request.status_changed',
+        entity_id: REQ_101.id,
+        version: 2,
+        tenant_id: TENANT_A,
+        data: { state: 'IN_PROGRESS', assigned_provider: 'SPF-Unit-07', eta_minutes: 9 },
+      })
     );
 
-    // After automatic reconnect, UI must re-query REST and reconcile req-101 -> COLLECTED
-    await expect(page.locator(SELECTORS.statusBadge('req-101'))).toContainText(
-      /COLLECTED/i,
-      { timeout: 10_000 }
+    await expect(page.locator(SELECTORS.statusBadge(REQ_101.id))).toContainText(/IN_PROGRESS/i);
+    await expect(page.locator(SELECTORS.etaIndicator(REQ_101.id))).toContainText('9');
+    await expect(page.locator(SELECTORS.liveRegion)).toContainText(/IN_PROGRESS/i);
+
+    rt.send(
+      makeEvent({
+        topic: 'spf_requests',
+        event_type: 'spf_request.status_changed',
+        entity_id: REQ_101.id,
+        version: 3,
+        tenant_id: TENANT_A,
+        data: { state: 'COLLECTED' },
+      })
     );
-    expect(connectionCount).toBeGreaterThanOrEqual(2);
-    expect(requestFetchCount).toBeGreaterThanOrEqual(2);
-  });
-
-  test('enforces jurisdiction isolation: ignores events for other districts', async ({
-    page,
-  }) => {
-    await page.route('**/api/v1/requests**', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ items: SEED_REQUESTS_DISTRICT_A }),
-      });
-    });
-
-    let sendWsEvent: ((event: SpfStatusEvent) => void) | undefined;
-    await page.routeWebSocket('**/ws**', (ws) => {
-      sendWsEvent = (event) => ws.send(JSON.stringify(event));
-    });
-
-    await page.goto('/');
-    await expect(page.locator(SELECTORS.queueRows)).toHaveCount(
-      SEED_REQUESTS_DISTRICT_A.length
+    // The bucket belongs to Locations, so its reset arrives on `waste_reports`.
+    rt.send(
+      makeEvent({
+        topic: 'waste_reports',
+        event_type: 'waste_report.updated',
+        entity_id: REQ_101.location_id,
+        version: 2,
+        tenant_id: TENANT_A,
+        data: { amount_bucket: 'EMPTY' },
+      })
     );
 
-    // Inject an event belonging to another district/tenant
-    sendWsEvent?.({
-      type: 'spf.request.created',
-      payload: {
-        id: 'req-foreign-999',
-        locationId: 'loc-douala-1',
-        districtId: 'district-douala-2',
-        zoneLabel: 'Akwa Boulevard',
-        amountBucket: 'OVERFLOW',
-        status: 'REQUESTED',
-        createdAt: '2026-12-07T10:00:00Z',
-        updatedAt: '2026-12-07T10:00:00Z',
-        coordinates: [9.7, 4.05],
-      },
-    });
-
-    await expect(page.locator(SELECTORS.queueRow('req-foreign-999'))).toHaveCount(
-      0
+    await expect(page.locator(SELECTORS.statusBadge(REQ_101.id))).toContainText(/COLLECTED/i);
+    await expect(page.locator(SELECTORS.mapMarker(REQ_101.location_id))).toHaveAttribute(
+      'data-amount-bucket',
+      'EMPTY'
     );
   });
 
-  test('supports keyboard navigation across filter tabs and queue rows', async ({
+  test('discards duplicate (same event_id) and stale (lower version) events', async ({ page }) => {
+    await mockQueue(page, () => SEED_QUEUE_TENANT_A);
+    const rt = await mockRealtime(page);
+
+    await page.goto('/');
+    await expect.poll(() => rt.subscriptions().length).toBeGreaterThan(0);
+
+    const inProgress = makeEvent({
+      topic: 'spf_requests',
+      event_type: 'spf_request.status_changed',
+      entity_id: REQ_101.id,
+      version: 3,
+      tenant_id: TENANT_A,
+      data: { state: 'IN_PROGRESS', eta_minutes: 5 },
+    });
+    rt.send(inProgress);
+    await expect(page.locator(SELECTORS.statusBadge(REQ_101.id))).toContainText(/IN_PROGRESS/i);
+
+    // Replays can repeat events, and an older version can arrive late: neither may win.
+    rt.send(inProgress);
+    rt.send(
+      makeEvent({
+        topic: 'spf_requests',
+        event_type: 'spf_request.status_changed',
+        entity_id: REQ_101.id,
+        version: 2,
+        tenant_id: TENANT_A,
+        data: { state: 'ASSIGNED' },
+      })
+    );
+
+    await expect(page.locator(SELECTORS.statusBadge(REQ_101.id))).toContainText(/IN_PROGRESS/i);
+    await expect(page.locator(SELECTORS.queueRows)).toHaveCount(SEED_QUEUE_TENANT_A.length);
+  });
+
+  test('resumes from the last stream_id with a new ticket after a drop', async ({ page }) => {
+    await mockQueue(page, () => SEED_QUEUE_TENANT_A);
+    const rt = await mockRealtime(page);
+
+    await page.goto('/');
+    await expect.poll(() => rt.subscriptions().length).toBe(1);
+
+    const last = makeEvent({
+      topic: 'spf_requests',
+      event_type: 'spf_request.status_changed',
+      entity_id: REQ_101.id,
+      version: 2,
+      tenant_id: TENANT_A,
+      data: { state: 'ASSIGNED' },
+    });
+    rt.send(last);
+    await expect(page.locator(SELECTORS.statusBadge(REQ_101.id))).toContainText(/ASSIGNED/i);
+
+    rt.close(1001, 'Going away'); // server deployment: reconnect with backoff
+
+    // Single-use tickets: the reconnect must fetch a new one and resume where it stopped.
+    await expect.poll(() => rt.subscriptions().length, { timeout: 15_000 }).toBe(2);
+    expect(rt.tickets).toHaveLength(2);
+    expect(new URL(rt.connectionUrls[1]).searchParams.get('ticket')).toBe(rt.tickets[1]);
+    expect(rt.subscriptions()[1].resume_from).toBe(last.stream_id);
+  });
+
+  test('reloads the queue over REST when the server answers resync_required', async ({
     page,
   }) => {
-    await page.route('**/api/v1/requests**', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ items: SEED_REQUESTS_DISTRICT_A }),
-      });
+    const queue = await mockQueue(page, (n) =>
+      n === 1
+        ? SEED_QUEUE_TENANT_A
+        : [
+            { ...REQ_101, state: 'COLLECTED', amount_bucket: 'EMPTY', version: 4 },
+            ...SEED_QUEUE_TENANT_A.slice(1),
+          ]
+    );
+    const rt = await mockRealtime(page, {
+      // Second connection: the resume position is older than the replay window.
+      onSubscribe: (msg, connection) =>
+        connection === 2 && msg.resume_from
+          ? { v: 1, type: 'resync_required', topic: msg.topics[0], reason: 'position_expired' }
+          : undefined,
     });
 
     await page.goto('/');
+    await expect(page.locator(SELECTORS.statusBadge(REQ_101.id))).toContainText(/REQUESTED/i);
+    await expect.poll(() => rt.subscriptions().length).toBe(1);
 
-    const inProgressTab = page.locator(SELECTORS.filterTab('IN_PROGRESS'));
-    await inProgressTab.focus();
+    rt.close(1001, 'Going away');
+
+    await expect(page.locator(SELECTORS.statusBadge(REQ_101.id))).toContainText(/COLLECTED/i, {
+      timeout: 15_000,
+    });
+    expect(queue.fetchCount()).toBeGreaterThanOrEqual(2);
+    // After reloading, it subscribes again without a resume position.
+    await expect.poll(() => rt.subscriptions().length).toBeGreaterThanOrEqual(3);
+    expect(rt.subscriptions().at(-1)?.resume_from).toBeUndefined();
+  });
+
+  test('supports keyboard navigation across filter tabs and queue rows', async ({ page }) => {
+    await mockQueue(page, () => SEED_QUEUE_TENANT_A);
+    await mockRealtime(page);
+
+    await page.goto('/');
+
+    await page.locator(SELECTORS.filterTab('IN_PROGRESS')).focus();
     await page.keyboard.press('Enter');
     await expect(page.locator(SELECTORS.queueRows)).toHaveCount(1);
 
-    const row = page.locator(SELECTORS.queueRow('req-103'));
-    await row.focus();
+    await page.locator(SELECTORS.queueRow('req-103')).focus();
     await page.keyboard.press('Enter');
     await expect(page.locator(SELECTORS.locationDrawer)).toBeVisible();
   });

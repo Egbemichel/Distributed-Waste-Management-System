@@ -6,6 +6,7 @@
     "test": "playwright test",
     "test:queue": "playwright test spf-queue.spec.ts",
     "test:live": "playwright test spf-live-status.spec.ts",
+    "test:isolation": "playwright test spf-tenant-isolation.spec.ts",
     "list": "playwright test --list",
     "typecheck": "tsc --noEmit"
   },
