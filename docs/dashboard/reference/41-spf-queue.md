@@ -149,7 +149,7 @@ See the [Feature 41 testing page](../testing/41-spf-queue-e2e.md) for what each 
 | List endpoint missing from the Requests contract | Feature 30 (@atobouh) | Proposed above |
 | `assigned_provider` and `eta_minutes` have no contract | Feature 31 | Unclaimed (Discussion #302) |
 | Prefixes differ: `/v1/api/…` (#178, #174) vs `/api/v1/…` (#287, analytics) | Gateway owners | Open |
-| Event payload field: `data.status` (#287 example) vs `state` (#178) | Feature 36 | Open; this page uses `state` |
+| Event payload field: `data.status` (#287 example) vs `state` (#178) | Feature 36 | Settled: `state`, as in #178 (#287 commit 825e84b) |
 | No short place name in any contract; the queue shows the report `description` | Feature 18 | Open |
 | One location request per row: a large district may need many `GET /reports/{id}` calls | Feature 41 | To measure; a batch read may be needed |
 
