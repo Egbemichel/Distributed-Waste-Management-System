@@ -40,8 +40,9 @@ flowchart LR
 
 ## Who writes what
 
-Each feature has two students per role. Claims are tracked in GitHub Discussions; reply in
-your claim thread if this table is out of date.
+Each role of a feature is covered by two students. The same student may take more than one
+role or feature. Claims are tracked in GitHub Discussions; reply in your claim thread if this
+table is out of date.
 
 | Feature | IMP | TEST | DOC |
 |---|---|---|---|

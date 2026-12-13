@@ -6,7 +6,7 @@ run the tests and understand a failure without reading the test code.
 | Expected file | Feature | Suite location |
 |---|---|---|
 | `40-map-view-e2e.md` | 40: Map view and filters | `tests/e2e/dashboard/fe-map/` |
-| `41-spf-queue-e2e.md` | 41: SPF queue and live status | `tests/e2e/dashboard/fe-spf/` |
+| [`41-spf-queue-e2e.md`](41-spf-queue-e2e.md) | 41: SPF queue and live status | `tests/e2e/dashboard/fe-spf/` |
 | `42-admin-ui-e2e.md` | 42: Admin and analytics UI | `tests/e2e/dashboard/fe-admin/` |
 
 Each page covers:
