@@ -34,7 +34,7 @@ npm ci
 npx playwright install chromium
 npm run typecheck
 npx playwright test --list                  # 12 tests in 3 files
-DASHBOARD_URL=http://localhost:5174 npm test
+DASHBOARD_URL=http://localhost:3000 npm test
 ```
 
 ## Live isolation tests
@@ -63,7 +63,8 @@ deliverable for the TEST role.
 
 ## Known gaps
 
-- `#178` has no list endpoint; the queue assumes `GET /v1/api/requests` returns `{ items }`.
+- `#178` has no list endpoint; 41/IMP proposes `GET /v1/api/requests` in `docs/api/requests-list.yaml` (Discussion #300).
+- No contract has a short place name; the queue shows and searches the Locations report `description` (#95).
 - The prefixes differ: `#178` uses `/v1/api/...`, `#287` uses `/api/v1/realtime/...`.
 - The `#287` event example uses `data.status`; these tests use `data.state`, as in `#178`.
 - This suite has its own Playwright setup. It will move to the shared harness once Feature 50

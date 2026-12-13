@@ -72,14 +72,14 @@ test.describe('Feature 41: live status over the realtime channel (ADR-0003)', ()
         entity_id: REQ_101.location_id,
         version: 2,
         tenant_id: TENANT_A,
-        data: { amount_bucket: 'EMPTY' },
+        data: { amount_bucket: 'empty' },
       })
     );
 
     await expect(page.locator(SELECTORS.statusBadge(REQ_101.id))).toContainText(/COLLECTED/i);
     await expect(page.locator(SELECTORS.mapMarker(REQ_101.location_id))).toHaveAttribute(
       'data-amount-bucket',
-      'EMPTY'
+      'empty'
     );
   });
 
@@ -152,7 +152,7 @@ test.describe('Feature 41: live status over the realtime channel (ADR-0003)', ()
       n === 1
         ? SEED_QUEUE_TENANT_A
         : [
-            { ...REQ_101, state: 'COLLECTED', amount_bucket: 'EMPTY', version: 4 },
+            { ...REQ_101, state: 'COLLECTED', amount_bucket: 'empty', version: 4 },
             ...SEED_QUEUE_TENANT_A.slice(1),
           ]
     );

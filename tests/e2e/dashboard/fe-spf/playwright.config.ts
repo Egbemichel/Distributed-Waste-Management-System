@@ -2,8 +2,9 @@ import { defineConfig } from '@playwright/test';
 
 declare const process: { env: Record<string, string | undefined> };
 
-// Operations Dashboard (frontend/dashboard, Vite). Override with DASHBOARD_URL in CI.
-const baseURL = process.env.DASHBOARD_URL ?? 'http://localhost:5174';
+// Operations Dashboard (frontend/dashboard, Vite): VITE_DASHBOARD_PORT=3000 in .env.example.
+// Override with DASHBOARD_URL in CI.
+const baseURL = process.env.DASHBOARD_URL ?? 'http://localhost:3000';
 
 export default defineConfig({
   testDir: '.',

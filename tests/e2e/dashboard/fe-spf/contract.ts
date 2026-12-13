@@ -20,8 +20,9 @@
 export const API = {
   /**
    * PR #178: `POST /v1/api/requests` creates a request.
-   * PENDING: #178 defines no list endpoint. The queue assumes `GET /v1/api/requests`
-   * returns `{ items: QueueItem[] }`, scoped to the caller's tenant (tenant guard G4).
+   * `GET /v1/api/requests` (list) is not in #178; it is proposed by 41/IMP (Discussion #300)
+   * in docs/api/requests-list.yaml: `{ items, next_cursor }`, scoped to the caller's tenant (G4).
+   * The mocks return the queue rows already joined with their location (see `QueueItem`).
    */
   requests: '/v1/api/requests',
   /**
@@ -84,15 +85,17 @@ export interface CreateRequest {
 // Queue rows: an SpfRequest joined with the waste location it targets
 // ---------------------------------------------------------------------------
 
-/** README palette, Dimension A. */
-export type AmountBucket = 'EMPTY' | 'LOW' | 'MODERATE' | 'HIGH' | 'OVERFLOW' | 'STALE';
+/** Bucket ids of palette.json (PR #243) and the map viewport (PR #153), lowercase. */
+export type AmountBucket = 'empty' | 'low' | 'moderate' | 'high' | 'overflow' | 'unknown';
 
 /**
- * PENDING: which service returns these display fields (Locations join, Feature 31
- * assignment) is not specified yet. Names follow the snake_case convention of #178.
+ * A queue row as the dashboard shows it: the request joined client-side with its waste
+ * location. `location_description` and `amount_bucket` come from the Locations report
+ * (PR #95, `description`, `amount_bucket`); `coordinates` from its latitude/longitude.
+ * PENDING: `assigned_provider` and `eta_minutes` belong to Feature 31 (unclaimed).
  */
 export interface QueueItem extends SpfRequest {
-  zone_label: string;
+  location_description: string;
   amount_bucket: AmountBucket;
   coordinates: [number, number]; // [lng, lat]
   assigned_provider?: string;
@@ -198,8 +201,8 @@ export const SEED_QUEUE_TENANT_A: QueueItem[] = [
     state: 'REQUESTED',
     priority: 'HIGH',
     version: 1,
-    zone_label: 'Bastos Rue 1.750',
-    amount_bucket: 'OVERFLOW',
+    location_description: 'Bastos Rue 1.750',
+    amount_bucket: 'overflow',
     created_at: '2026-12-07T08:00:00Z',
     updated_at: '2026-12-07T08:00:00Z',
     coordinates: [11.5167, 3.8833],
@@ -211,8 +214,8 @@ export const SEED_QUEUE_TENANT_A: QueueItem[] = [
     state: 'REQUESTED',
     priority: 'NORMAL',
     version: 1,
-    zone_label: 'Melen Carrefour',
-    amount_bucket: 'HIGH',
+    location_description: 'Melen Carrefour',
+    amount_bucket: 'high',
     created_at: '2026-12-07T09:15:00Z',
     updated_at: '2026-12-07T09:15:00Z',
     coordinates: [11.4981, 3.8614],
@@ -224,8 +227,8 @@ export const SEED_QUEUE_TENANT_A: QueueItem[] = [
     state: 'IN_PROGRESS',
     priority: 'NORMAL',
     version: 3,
-    zone_label: 'Nlongkak Marche',
-    amount_bucket: 'MODERATE',
+    location_description: 'Nlongkak Marche',
+    amount_bucket: 'moderate',
     assigned_provider: 'SPF-Unit-04',
     eta_minutes: 14,
     created_at: '2026-12-07T07:30:00Z',
@@ -239,8 +242,8 @@ export const SEED_QUEUE_TENANT_A: QueueItem[] = [
     state: 'COLLECTED',
     priority: 'LOW',
     version: 4,
-    zone_label: 'Etoa-Meki',
-    amount_bucket: 'EMPTY',
+    location_description: 'Etoa-Meki',
+    amount_bucket: 'empty',
     assigned_provider: 'SPF-Unit-02',
     created_at: '2026-12-07T06:00:00Z',
     updated_at: '2026-12-07T07:05:00Z',

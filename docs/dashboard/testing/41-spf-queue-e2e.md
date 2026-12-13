@@ -36,7 +36,7 @@ deliberate: they are the target for Feature 41's implementation.
 | Connection | A new single-use ticket, then `/api/v1/realtime/ws?ticket=…`, and nothing else in the URL |
 | Subscription | `subscribe` to `spf_requests` and `waste_reports`, **without any tenant identifier** |
 | Live transitions | `IN_PROGRESS` with ETA, then `COLLECTED`, update the badge, ETA and `aria-live` region without a refresh |
-| Bucket reset | A `waste_report.updated` event turns the map marker's bucket to `EMPTY` |
+| Bucket reset | A `waste_report.updated` event turns the map marker's bucket to `empty` |
 | Duplicates and late events | The same `event_id`, or a lower `version`, changes nothing |
 | Dropped connection | A new ticket, then `subscribe` with `resume_from` set to the last `stream_id` |
 | Replay too old | On `resync_required`: reload the queue over REST, then subscribe again without `resume_from` |
@@ -96,7 +96,7 @@ npm ci
 npx playwright install chromium
 npm run typecheck                            # no TypeScript errors
 npx playwright test --list                   # 12 tests in 3 files
-DASHBOARD_URL=http://localhost:5174 npm test
+DASHBOARD_URL=http://localhost:3000 npm test
 ```
 
 The isolation suite is skipped unless these variables point to a **freshly seeded** stack.
@@ -141,7 +141,9 @@ in `contract.ts`.
 
 Open questions, discussed on [PR #231](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/231):
 
-1. PR #178 has no list endpoint. The queue assumes `GET /v1/api/requests` returns `{ items }`.
+1. PR #178 has no list endpoint. 41/IMP proposes `GET /v1/api/requests` (Discussion #300).
+5. No contract has a short place name: the queue shows and searches the Locations report `description` (#95).
+6. Bucket ids are lowercase, as in the palette (#243) and the map viewport (#153).
 2. The prefixes differ: `/v1/api/...` (#178) vs `/api/v1/realtime/...` (#287).
 3. The event field is `data.status` in the #287 example but `state` in #178. The tests use `state`.
 4. The suite has its own Playwright setup until Feature 50 provides a shared harness.
