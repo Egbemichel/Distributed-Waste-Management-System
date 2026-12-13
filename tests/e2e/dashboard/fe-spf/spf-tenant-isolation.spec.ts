@@ -126,8 +126,10 @@ test.describe('Feature 41: other tenants\' events never reach the browser (T9)',
       })
       .toMatchObject({
         type: 'error',
-        // `unknown_topic` is accepted too: it does not reveal that B's request exists.
-        code: expect.stringMatching(/^(forbidden_topic|unknown_topic)$/),
+        // For an id-scoped topic the server answers `unknown_topic` whether the id is missing
+        // or belongs to another tenant, so the reply does not reveal that B's request exists
+        // (protocol page, PR #287, confirmed by 36/DOC on PR #231).
+        code: 'unknown_topic',
       });
 
     const received = await frames(page);

@@ -48,7 +48,7 @@ deliberate: they are the target for Feature 41's implementation.
 |---|---|
 | Event from another tenant | A tenant B request is **never delivered** to a tenant A browser socket |
 | Control | Tenant A's own event **is** delivered, so silence is meaningful |
-| Foreign subscription (T9) | Subscribing to `spf_requests/<B's request id>` gets an `error` (`forbidden_topic` or `unknown_topic`) |
+| Foreign subscription (T9) | Subscribing to `spf_requests/<B's request id>` gets `error` with code `unknown_topic`, which does not reveal that the request exists |
 
 ## How the live flow is checked
 
@@ -139,11 +139,9 @@ in `contract.ts`.
 | Tenant guard (rule G6, case T9) | [PR #264](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/264) |
 | Queue behaviour | [Feature 41 guide, PR #125](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/125) |
 
-Open questions, discussed on [PR #231](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/231):
+Open questions, discussed on [PR #231](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/231). Settled there: the event field is `state`, as in #178, and bucket ids are lowercase, as in #243 and #153.
 
-1. PR #178 has no list endpoint. 41/IMP proposes `GET /v1/api/requests` (Discussion #300).
-5. No contract has a short place name: the queue shows and searches the Locations report `description` (#95).
-6. Bucket ids are lowercase, as in the palette (#243) and the map viewport (#153).
-2. The prefixes differ: `/v1/api/...` (#178) vs `/api/v1/realtime/...` (#287).
-3. The event field is `data.status` in the #287 example but `state` in #178. The tests use `state`.
+1. PR #178 has no list endpoint. 41/IMP proposes `GET /v1/api/requests` (Discussion #300, PR #304).
+2. The prefixes differ: `/v1/api/...` (#178) vs `/api/v1/realtime/...` (#287). This needs one answer from the gateway owner; the tests keep each path in one constant in `contract.ts`.
+3. No contract has a short place name: the queue shows and searches the Locations report `description` (#95).
 4. The suite has its own Playwright setup until Feature 50 provides a shared harness.
