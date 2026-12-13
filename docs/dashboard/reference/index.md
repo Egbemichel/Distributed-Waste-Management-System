@@ -6,7 +6,7 @@ request as the code they describe.
 | Expected file | Feature | Start from |
 |---|---|---|
 | `40-map-view.md` | 40: Map view and filters | `docs/templates/imp-technical-doc.md` |
-| `41-spf-queue.md` | 41: SPF queue and live status | `docs/templates/imp-technical-doc.md` |
+| [`41-spf-queue.md`](41-spf-queue.md) | 41: SPF queue and live status | `docs/templates/imp-technical-doc.md` |
 | `42-admin-ui.md` | 42: Admin and analytics UI | `docs/templates/imp-technical-doc.md` |
 
 For a frontend feature, the template's sections mean:
