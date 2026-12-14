@@ -88,6 +88,9 @@ All state lives in the browser. Nothing is stored on a server by this feature.
 1. Ignore an event whose `event_id` was already applied (replays can repeat events).
 2. Ignore an event whose `version` is not higher than the row's current `version`.
 3. Remember the last applied `stream_id`, and send it as `resume_from` when reconnecting.
+4. On start, subscribe **before** loading the list and buffer events until the list has
+   loaded, then apply the buffer with rules 1 and 2. Changes made between the read and the
+   subscription are never lost (agreed with 30/IMP on PR #178).
 
 **Display order:** `REQUESTED` first (most waste first, then longest wait), then `ASSIGNED`
 and `IN_PROGRESS`, then the finished states. Waste amount order follows the palette:
@@ -95,11 +98,12 @@ and `IN_PROGRESS`, then the finished states. Waste amount order follows the pale
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Loading
-    Loading --> Live: list loaded, subscribed
+    [*] --> Subscribing
+    Subscribing --> Loading: subscribed, events buffered
+    Loading --> Live: list loaded, buffer applied
     Live --> Reconnecting: socket closed (1001, 1013, 4408)
     Reconnecting --> Live: new ticket, subscribe with resume_from
-    Reconnecting --> Loading: resync_required
+    Reconnecting --> Loading: resync_required (reload with updated_since)
     Live --> SignedOut: close 4401 and renewal failed
     Live --> Blocked: close 4403
 ```
@@ -146,7 +150,8 @@ See the Feature 41 testing page ([PR #231](https://github.com/sas-bergson/Distri
 
 | Gap | Owner | Status |
 |---|---|---|
-| List endpoint missing from the Requests contract | Feature 30 (@atobouh) | Proposed above |
+| List endpoint missing from the Requests contract | Feature 30 (@atobouh) | Agreed on PR #178: moves into `requests.yaml`, with `updated_at` ordering for `updated_since` and filter-bound cursors |
+| Event names: `spf_request.*` (#287 protocol page) vs `request.created` / `request.state_changed` (ADR-0004, #178) | Features 30 and 36 | Open; the queue follows whatever #287 and #178 agree |
 | `assigned_provider` and `eta_minutes` have no contract | Feature 31 | Unclaimed (Discussion #302) |
 | Prefixes differ: `/v1/api/…` (#178, #174) vs `/api/v1/…` (#287, analytics) | Gateway owners | Open |
 | Event payload field: `data.status` (#287 example) vs `state` (#178) | Feature 36 | Settled: `state`, as in #178 (#287 commit 825e84b) |

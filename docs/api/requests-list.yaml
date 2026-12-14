@@ -41,10 +41,20 @@ paths:
           tenants are never returned, counted or hinted at in a cursor (G7).
         - **Roles:** `field_agent`, `supervisor` and `admin`, the same as reading one request
           in #178. `citizen` receives `403`.
-        - **Order:** `created_at` ascending, then `id`. The dashboard applies its own
-          display order (state, then waste amount, then wait time) on the rows it holds.
-        - **Live updates:** after the first page the dashboard follows changes over the
-          realtime channel (ADR-0003, PR #287). On `resync_required` it reloads this list.
+        - **Order:** `created_at` ascending, then `id`. With `updated_since`, the order is
+          `updated_at` ascending, then `id`, so a row that changes while the client pages is
+          picked up by the next incremental reload instead of being skipped. The dashboard
+          applies its own display order (state, then waste amount, then wait time).
+        - **Cursor:** keyset over the sort key and `id`, bound to the filters it was issued
+          for. Reusing it with other filters returns `422`. Rows that change state between
+          pages are neither repeated nor skipped.
+        - **Live updates:** subscribe to the realtime channel (ADR-0003, PR #287) *before*
+          reading the list, buffer the events, load the list, then apply the buffer (events
+          whose `version` is not higher than the row's are ignored). Nothing that happens
+          between the read and the subscription is lost. On `resync_required` the client
+          reloads with `updated_since`, overlapping the window by a few seconds.
+        - **Owner:** agreed with 30/IMP on PR #178. This operation moves into
+          `requests.yaml` there, and this file will then be removed.
       parameters:
         - name: state
           in: query
@@ -64,7 +74,10 @@ paths:
             format: uuid
         - name: updated_since
           in: query
-          description: Only requests created or changed after this instant (incremental reload).
+          description: |
+            Only requests created or changed after this instant (incremental reload). Results
+            are then ordered by `updated_at`, then `id`. Clients overlap the window by a few
+            seconds and drop rows whose `version` they already hold.
           schema:
             type: string
             format: date-time
@@ -77,7 +90,7 @@ paths:
             default: 100
         - name: cursor
           in: query
-          description: Opaque `next_cursor` from the previous page.
+          description: Opaque `next_cursor` from the previous page, used with the same filters (otherwise `422`).
           schema:
             type: string
       responses:
