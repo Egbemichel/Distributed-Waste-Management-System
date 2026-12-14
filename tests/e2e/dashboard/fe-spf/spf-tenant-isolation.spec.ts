@@ -99,7 +99,7 @@ test.describe('Feature 41: other tenants\' events never reach the browser (T9)',
 
     await expect
       .poll(async () => (await frames(page)).some((f) => f.entity_id === own.id), {
-        message: 'tenant A should receive its own spf_request.created event',
+        message: 'tenant A should receive its own request.created event',
       })
       .toBe(true);
     await page.waitForTimeout(QUIET_PERIOD_MS);

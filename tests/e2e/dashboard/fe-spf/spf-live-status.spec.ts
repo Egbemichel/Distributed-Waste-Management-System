@@ -42,7 +42,7 @@ test.describe('Feature 41: live status over the realtime channel (ADR-0003)', ()
     rt.send(
       makeEvent({
         topic: 'spf_requests',
-        event_type: 'spf_request.status_changed',
+        event_type: 'request.state_changed',
         entity_id: REQ_101.id,
         version: 2,
         tenant_id: TENANT_A,
@@ -57,7 +57,7 @@ test.describe('Feature 41: live status over the realtime channel (ADR-0003)', ()
     rt.send(
       makeEvent({
         topic: 'spf_requests',
-        event_type: 'spf_request.status_changed',
+        event_type: 'request.state_changed',
         entity_id: REQ_101.id,
         version: 3,
         tenant_id: TENANT_A,
@@ -92,7 +92,7 @@ test.describe('Feature 41: live status over the realtime channel (ADR-0003)', ()
 
     const inProgress = makeEvent({
       topic: 'spf_requests',
-      event_type: 'spf_request.status_changed',
+      event_type: 'request.state_changed',
       entity_id: REQ_101.id,
       version: 3,
       tenant_id: TENANT_A,
@@ -106,7 +106,7 @@ test.describe('Feature 41: live status over the realtime channel (ADR-0003)', ()
     rt.send(
       makeEvent({
         topic: 'spf_requests',
-        event_type: 'spf_request.status_changed',
+        event_type: 'request.state_changed',
         entity_id: REQ_101.id,
         version: 2,
         tenant_id: TENANT_A,
@@ -127,7 +127,7 @@ test.describe('Feature 41: live status over the realtime channel (ADR-0003)', ()
 
     const last = makeEvent({
       topic: 'spf_requests',
-      event_type: 'spf_request.status_changed',
+      event_type: 'request.state_changed',
       entity_id: REQ_101.id,
       version: 2,
       tenant_id: TENANT_A,

@@ -109,8 +109,8 @@ export interface QueueItem extends SpfRequest {
 export type Topic = 'spf_requests' | 'waste_reports' | `spf_requests/${string}`;
 
 export type EventType =
-  | 'spf_request.created'
-  | 'spf_request.status_changed'
+  | 'request.created'
+  | 'request.state_changed'
   | 'waste_report.created'
   | 'waste_report.updated';
 

@@ -66,7 +66,7 @@ sequenceDiagram
     R-->>D: hello
     D->>R: subscribe [spf_requests, waste_reports]
     R-->>D: subscribed
-    R-->>D: event spf_request.status_changed (IN_PROGRESS, v2)
+    R-->>D: event request.state_changed (IN_PROGRESS, v2)
     Note over D: badge, ETA and aria-live update
     R--xD: close 1001 (deployment)
     D->>G: POST /api/v1/realtime/tickets (new ticket)
