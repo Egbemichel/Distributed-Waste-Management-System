@@ -7,6 +7,8 @@
  * - docs/api/analytics.yaml (Feature 45, PR #149): volume summary, `tenant_id` admin-only
  * - docs/api/common/tenant-guard.yaml (Feature 17, PR #264): G1, G4, G7, T10
  * - services/map/style/palette.json (Feature 25, PR #243): amount bucket ids
+ * - docs/api/tenants.yaml v0.2.0 (Feature 15, PR #311): tenant list, metadata update, suspend,
+ *   reactivate, soft-delete, platform-admin scope
  *
  * Where contracts disagree or are missing, the choice is marked `PENDING`.
  */
@@ -24,6 +26,13 @@ export const API = {
   member: (tenantId: string, userId: string) => `/v1/api/tenants/${tenantId}/members/${userId}`,
   /** #149. Note the different prefix (`/api/v1`), raised as a known gap. */
   volumeSummary: '/api/v1/analytics/volume/summary',
+  /** #311, server `/v1/api`: tenants the caller may see (all for a platform admin). */
+  tenants: '/v1/api/tenants',
+  /** #311: read / update metadata / soft-delete one tenant. */
+  tenant: (tenantId: string) => `/v1/api/tenants/${tenantId}`,
+  /** #311: lifecycle transitions, one operation each. */
+  suspend: (tenantId: string) => `/v1/api/tenants/${tenantId}/suspend`,
+  reactivate: (tenantId: string) => `/v1/api/tenants/${tenantId}/reactivate`,
 } as const;
 
 /**
@@ -33,6 +42,7 @@ export const API = {
 export const ROUTES = {
   members: '/admin/members',
   analytics: '/admin/analytics',
+  tenants: '/admin/tenants',
 } as const;
 
 /** URL matcher for `page.route`: exact path, any host or query. */
@@ -58,10 +68,18 @@ export const underPath =
  */
 export type Role = 'admin' | 'operator' | 'field_agent' | 'reporter' | 'citizen';
 
+/**
+ * PENDING (#197, raised on #311): the tenant contract needs "platform-level admin privileges"
+ * for list-all / suspend / reactivate / delete, but #174 has no such role yet. These tests
+ * model it as a membership role named `platform_admin`; rename here once #197 decides.
+ */
+export const PLATFORM_ADMIN = 'platform_admin' as const;
+export type MeRole = Role | typeof PLATFORM_ADMIN;
+
 export interface Membership {
   tenant_id: string;
   user_id: string;
-  role: Role;
+  role: MeRole;
   created_at: string;
   updated_at?: string;
 }
@@ -69,6 +87,24 @@ export interface Membership {
 /** #174 uniform error envelope. */
 export interface ErrorEnvelope {
   error: { code: string; message: string; request_id: string };
+}
+
+// ---------------------------------------------------------------------------
+// Tenants (#311)
+// ---------------------------------------------------------------------------
+
+/** `active` -> `suspended` -> `deleted`; `suspended` -> `active` via reactivate. */
+export type TenantStatus = 'active' | 'suspended' | 'deleted';
+
+export interface Tenant {
+  id: string;
+  name: string;
+  slug: string;
+  status: TenantStatus;
+  suspended_reason?: string | null;
+  metadata?: Record<string, unknown>;
+  created_at: string;
+  updated_at?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -107,6 +143,17 @@ export const SELECTORS = {
   dataAsOf: '[data-testid="analytics-data-as-of"]',
   tenantPicker: '[data-testid="analytics-tenant-picker"]',
   retryButton: '[data-testid="analytics-retry"]',
+  tenantsTable: '[data-testid="admin-tenants-table"]',
+  tenantRows: '[data-testid^="admin-tenant-row-"]',
+  tenantRow: (id: string) => `[data-testid="admin-tenant-row-${id}"]`,
+  tenantStatus: (id: string) => `[data-testid="admin-tenant-status-${id}"]`,
+  tenantEdit: (id: string) => `[data-testid="admin-tenant-edit-${id}"]`,
+  tenantSuspend: (id: string) => `[data-testid="admin-tenant-suspend-${id}"]`,
+  tenantReactivate: (id: string) => `[data-testid="admin-tenant-reactivate-${id}"]`,
+  tenantDelete: (id: string) => `[data-testid="admin-tenant-delete-${id}"]`,
+  tenantNameInput: '[data-testid="admin-tenant-name-input"]',
+  suspendReasonInput: '[data-testid="admin-tenant-suspend-reason"]',
+  confirmButton: '[data-testid="admin-confirm"]',
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -118,7 +165,26 @@ export const TENANT_B = '22222222-bbbb-4bbb-8bbb-000000000002';
 
 export const ME = '33333333-cccc-4ccc-8ccc-000000000001';
 
-export const membership = (role: Role, tenant = TENANT_A): Membership => ({
+export const TENANTS: Tenant[] = [
+  {
+    id: TENANT_A,
+    name: 'Douala 1',
+    slug: 'douala-1',
+    status: 'active',
+    suspended_reason: null,
+    created_at: '2026-11-20T08:00:00Z',
+  },
+  {
+    id: TENANT_B,
+    name: 'Douala 2',
+    slug: 'douala-2',
+    status: 'active',
+    suspended_reason: null,
+    created_at: '2026-11-21T08:00:00Z',
+  },
+];
+
+export const membership = (role: MeRole, tenant = TENANT_A): Membership => ({
   tenant_id: tenant,
   user_id: ME,
   role,

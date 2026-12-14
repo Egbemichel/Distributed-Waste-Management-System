@@ -6,6 +6,7 @@
     "test": "playwright test",
     "test:members": "playwright test admin-members.spec.ts",
     "test:analytics": "playwright test admin-analytics.spec.ts",
+    "test:tenants": "playwright test admin-tenants.spec.ts",
     "list": "playwright test --list",
     "typecheck": "tsc --noEmit"
   },
