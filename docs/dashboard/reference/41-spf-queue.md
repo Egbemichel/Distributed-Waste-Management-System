@@ -67,7 +67,7 @@ shape, #95 for paging) and is for Feature 30 to accept into `requests.yaml`.
 
 | Topic | Events used | Effect in the queue |
 |---|---|---|
-| `spf_requests` | `spf_request.created`, `spf_request.status_changed` | Insert the row, or update its state, provider and ETA |
+| `spf_requests` | `request.created`, `request.state_changed` | Insert the row, or update its state, provider and ETA |
 | `waste_reports` | `waste_report.updated` | Update the row's waste amount (for example `empty` after collection) |
 
 The dashboard never sends a tenant identifier: the server derives the tenant from the ticket
@@ -151,7 +151,7 @@ See the Feature 41 testing page ([PR #231](https://github.com/sas-bergson/Distri
 | Gap | Owner | Status |
 |---|---|---|
 | List endpoint missing from the Requests contract | Feature 30 (@atobouh) | Agreed on PR #178: moves into `requests.yaml`, with `updated_at` ordering for `updated_since` and filter-bound cursors |
-| Event names: `spf_request.*` (#287 protocol page) vs `request.created` / `request.state_changed` (ADR-0004, #178) | Features 30 and 36 | Open; the queue follows whatever #287 and #178 agree |
+| Event names: `spf_request.*` vs `request.*` | Features 30 and 36 | Settled: `request.created` / `request.state_changed`, the names the producer publishes (ADR-0004; agreed by 36/DOC on #178) |
 | `assigned_provider` and `eta_minutes` have no contract | Feature 31 | Unclaimed (Discussion #302) |
 | Prefixes differ: `/v1/api/…` (#178, #174) vs `/api/v1/…` (#287, analytics) | Gateway owners | Open |
 | Event payload field: `data.status` (#287 example) vs `state` (#178) | Feature 36 | Settled: `state`, as in #178 (#287 commit 825e84b) |
